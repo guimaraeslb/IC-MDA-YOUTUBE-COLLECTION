@@ -4,45 +4,54 @@ import os
 
 load_dotenv()
 
-def get_video_stats(video_id):
+def get_video_stats(video_id, make_request_func=None):
     video_stats = {
         "viewCount": 0,
         "likeCount": 0,
         "commentCount": 0
     }
-
-    params = {"key": os.getenv("YOUTUBE_API_KEY"), "part": "statistics", "id": video_id}
-    response = requests.get(os.getenv('URL_VIDEOS'), params).json()
-
-    if("viewCount" not in response["items"][0]["statistics"]):
-        video_stats["viewCount"] = ""
-    else:
-        video_stats["viewCount"] = (response["items"][0]["statistics"]["viewCount"])
     
-    if("likeCount" not in response["items"][0]["statistics"]):
-        video_stats["likeCount"] = ""
-    else:
-        video_stats["likeCount"] = (response["items"][0]["statistics"]["likeCount"])
+    url = os.getenv('URL_VIDEOS')
+    params = {"part": "statistics", "id": video_id}
 
-    if("commentCount" not in response["items"][0]["statistics"]):
-        video_stats["commentCount"] = ""
+    if make_request_func:
+        items = make_request_func(url, params)
     else:
-        video_stats["commentCount"] = (response["items"][0]["statistics"]["commentCount"])
+        params["key"] = os.getenv("YOUTUBE_API_KEY")
+        items = requests.get(url, params).json().get("items", [])
+
+    if not items:
+        return video_stats
+
+    stats = items[0].get("statistics", {})
+
+    video_stats["viewCount"] = stats.get("viewCount", "")
+    video_stats["likeCount"] = stats.get("likeCount", "")
+    video_stats["commentCount"] = stats.get("commentCount", "")
+
     return video_stats
 
-def get_video_specific_infos(video_id):
-
+def get_video_specific_infos(video_id, make_request_func=None):
     video_specific_infos = {
         "channelTitle": "",
-        "tags": ""
+        "tags": []
     }
-    params = {"key": os.getenv("YOUTUBE_API_KEY"), "part": "snippet", "id": video_id}
-    response = requests.get(os.getenv('URL_VIDEOS'), params).json()
 
-    video_specific_infos["channelTitle"] = (response["items"][0]["snippet"]["channelTitle"])
+    url = os.getenv('URL_VIDEOS')
+    params = {"part": "snippet", "id": video_id}
 
-    if("tags" in response["items"][0]["snippet"]):
-        video_specific_infos["tags"] = (response["items"][0]["snippet"]["tags"])
+    if make_request_func:
+        items = make_request_func(url, params)
     else:
-        video_specific_infos["tags"] = []
+        params["key"] = os.getenv("YOUTUBE_API_KEY")
+        items = requests.get(url, params).json().get("items", [])
+
+    if not items:
+        return video_specific_infos
+
+    snippet = items[0].get("snippet", {})
+
+    video_specific_infos["channelTitle"] = snippet.get("channelTitle", "")
+    video_specific_infos["tags"] = snippet.get("tags", [])
+
     return video_specific_infos
